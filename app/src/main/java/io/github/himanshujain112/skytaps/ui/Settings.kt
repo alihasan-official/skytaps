@@ -27,7 +27,7 @@ import io.github.himanshujain112.skytaps.Provider
 import io.github.himanshujain112.skytaps.R
 
 @Composable
-fun SettingsScreen(access: Access, connection: Connection, back: () -> Unit) {
+fun SettingsScreen(access: Access, connection: Connection, back: () -> Unit, onOpenDiagnostics: () -> Unit) {
     BackHandler(onBack = back)
     val context = LocalContext.current
     val version = remember { context.installedVersion() }
@@ -43,6 +43,11 @@ fun SettingsScreen(access: Access, connection: Connection, back: () -> Unit) {
             Text("Permissions", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Permissions(access)
             Panel { UpdatePreference() }
+            Text("Control & Diagnostics", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Button(onClick = onOpenDiagnostics, modifier = Modifier.fillMaxWidth()) {
+                Text("Control & Diagnostics")
+            }
+            Body("Check accessibility, IME, Shizuku and clipboard status, run a self-test, and open recovery instructions.")
             connection.disconnectPreviousLogin?.let { disconnect ->
                 TextButton(onClick = disconnect, enabled = !connection.busy) {
                     Text("Disconnect previous ChatGPT login")

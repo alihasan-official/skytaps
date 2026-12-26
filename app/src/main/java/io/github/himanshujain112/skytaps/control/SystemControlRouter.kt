@@ -106,4 +106,13 @@ internal class SystemControlRouter(
     fun resetLane(lane: ControlLane) {
         laneHealth[lane] = LaneHealth()
     }
+
+    /** Removes a lane executor (e.g. when the IME service is destroyed). */
+    fun unregister(lane: ControlLane) {
+        lanes.remove(lane)
+        laneHealth.remove(lane)
+    }
+
+    /** Snapshot of every lane's health for diagnostics/UI. */
+    fun snapshotHealth(): Map<ControlLane, LaneHealth> = laneHealth.toMap()
 }

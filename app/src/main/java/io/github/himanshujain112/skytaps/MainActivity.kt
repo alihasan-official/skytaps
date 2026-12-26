@@ -32,10 +32,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.himanshujain112.skytaps.chat.ChatClient
 import io.github.himanshujain112.skytaps.chat.UserNotice
+import io.github.himanshujain112.skytaps.control.ControlActionResult
+import io.github.himanshujain112.skytaps.control.ControlFailure
+import io.github.himanshujain112.skytaps.control.FailureCode
+import io.github.himanshujain112.skytaps.control.ResilientClipboardManager
+import io.github.himanshujain112.skytaps.control.ControlDiagnosticsViewModel
 import io.github.himanshujain112.skytaps.control.PhoneService
+import io.github.himanshujain112.skytaps.control.SystemControlRouter
 import io.github.himanshujain112.skytaps.gemini.GeminiClient
 import io.github.himanshujain112.skytaps.live.ListeningService
 import io.github.himanshujain112.skytaps.live.OfflineSpeech
+import io.github.himanshujain112.skytaps.shizuku.AndroidShizukuGateway
+import io.github.himanshujain112.skytaps.shizuku.ShizukuShellBridge
 import io.github.himanshujain112.skytaps.skydive.ChatGptAccount
 import io.github.himanshujain112.skytaps.skydive.SkydiveSayActivity
 import io.github.himanshujain112.skytaps.skydive.SkydiveService
@@ -49,6 +57,88 @@ class Skytaps : Application() {
     val gemini by lazy { GeminiClient(this) }
     val planner by lazy { Planner(this) }
     val speech by lazy { OfflineSpeech(this) }
+
+    /** The unified control router shared by the IME, clipboard and Shizuku lanes. */
+    val controlRouter: SystemControlRouter by lazy {
+        SystemControlRouter().apply {
+            // Clipboard lane: read/write through the resilient manager.
+            register(io.github.himanshujain112.skytaps.control.ControlLane.CLIPBOARD) { action ->
+                when (action) {
+                    is io.github.himanshujain112.skytaps.control.ControlAction.ClipboardWrite ->
+                        if (clipboard.write(action.text)) ControlActionResult.Success(Unit)
+                        else ControlActionResult.Failure(
+                            ControlFailure(
+                                io.github.himanshujain112.skytaps.control.FailureCode.EXECUTION_FAILED,
+                                clipboard.lastError.value ?: "write failed"
+                            )
+                        )
+                    is io.github.himanshujain112.skytaps.control.ControlAction.ClipboardRead ->
+                        clipboard.readWithReason().let { result ->
+                            when (result) {
+                                is io.github.himanshujain112.skytaps.control.ClipboardRead.Success ->
+                                    ControlActionResult.Success(result.text)
+                                is io.github.himanshujain112.skytaps.control.ClipboardRead.Failure ->
+                                    ControlActionResult.Failure(
+                                        ControlFailure(
+                                            io.github.himanshujain112.skytaps.control.FailureCode.PERMISSION_DENIED,
+                                            result.reason
+                                        )
+                                    )
+                            }
+                        }
+                    else -> ControlActionResult.Failure(
+                        ControlFailure(
+                            io.github.himanshujain112.skytaps.control.FailureCode.NOT_SUPPORTED,
+                            "Clipboard lane cannot execute ${action::class.simpleName}"
+                        )
+                    )
+                }
+            }
+            // Shizuku lane: only when the bridge exists; privileged ops never fall back silently.
+            register(io.github.himanshujain112.skytaps.control.ControlLane.SHIZUKU) { action ->
+                if (action is io.github.himanshujain112.skytaps.control.ControlAction.ShellExec) {
+                    shizukuBridge.execute(action.operation).let { result ->
+                        when (result) {
+                            is io.github.himanshujain112.skytaps.control.ControlResult.Success ->
+                                ControlActionResult.Success(result.value)
+                            is io.github.himanshujain112.skytaps.control.ControlResult.Failure ->
+                                ControlActionResult.Failure(
+                                    ControlFailure(mapShizukuFailure(result.error))
+                                )
+                        }
+                    }
+                } else {
+                    ControlActionResult.Failure(
+                        ControlFailure(
+                            io.github.himanshujain112.skytaps.control.FailureCode.NOT_SUPPORTED,
+                            "Shizuku lane handles ShellExec only."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun mapShizukuFailure(error: io.github.himanshujain112.skytaps.control.ControlError): io.github.himanshujain112.skytaps.control.FailureCode =
+        when (error) {
+            is io.github.himanshujain112.skytaps.control.ControlError.Unavailable -> io.github.himanshujain112.skytaps.control.FailureCode.UNAVAILABLE
+            is io.github.himanshujain112.skytaps.control.ControlError.PermissionDenied -> io.github.himanshujain112.skytaps.control.FailureCode.PERMISSION_DENIED
+            io.github.himanshujain112.skytaps.control.ControlError.PermissionRevoked -> io.github.himanshujain112.skytaps.control.FailureCode.PERMISSION_DENIED
+            io.github.himanshujain112.skytaps.control.ControlError.BinderDead -> io.github.himanshujain112.skytaps.control.FailureCode.UNAVAILABLE
+            is io.github.himanshujain112.skytaps.control.ControlError.NonZeroExit -> io.github.himanshujain112.skytaps.control.FailureCode.EXECUTION_FAILED
+            is io.github.himanshujain112.skytaps.control.ControlError.Timeout -> io.github.himanshujain112.skytaps.control.FailureCode.TIMEOUT
+            io.github.himanshujain112.skytaps.control.ControlError.Cancelled -> io.github.himanshujain112.skytaps.control.FailureCode.CANCELLED
+            is io.github.himanshujain112.skytaps.control.ControlError.PolicyDenied -> io.github.himanshujain112.skytaps.control.FailureCode.POLICY_DENIED
+            is io.github.himanshujain112.skytaps.control.ControlError.ExecutionFailed -> io.github.himanshujain112.skytaps.control.FailureCode.EXECUTION_FAILED
+        }
+
+    /** The optional Shizuku bridge, constructed lazily and never mandatory. */
+    val shizukuBridge: ShizukuShellBridge by lazy {
+        ShizukuShellBridge(AndroidShizukuGateway(this))
+    }
+
+    /** Shared clipboard used by the router and diagnostics (one instance, one listener). */
+    val clipboard: ResilientClipboardManager by lazy { ResilientClipboardManager(this) }
 }
 
 class AccountModel(application: Application) : AndroidViewModel(application) {
@@ -183,6 +273,7 @@ class AccountModel(application: Application) : AndroidViewModel(application) {
 
 class MainActivity : ComponentActivity() {
     private val account by viewModels<AccountModel>()
+    private val diagnostics by viewModels<ControlDiagnosticsViewModel>()
     private val prefs by lazy { getSharedPreferences("setup", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -225,6 +316,7 @@ class MainActivity : ComponentActivity() {
         val vision by account.app.planner.geminiVision.collectAsStateWithLifecycle()
         val images by account.app.planner.images.collectAsStateWithLifecycle()
         var settings by rememberSaveable { mutableStateOf(false) }
+        var showDiagnostics by rememberSaveable { mutableStateOf(false) }
         var picker by rememberSaveable { mutableStateOf(false) }
         val downloaded by account.app.speech.available.collectAsStateWithLifecycle()
         val live by ListeningService.active.collectAsStateWithLifecycle()
@@ -298,7 +390,26 @@ class MainActivity : ComponentActivity() {
                 prefs.edit { putBoolean("complete", true) }
                 ready = true
             }
-            settings -> SettingsScreen(access, connection) { settings = false }
+            showDiagnostics -> {
+                androidx.compose.runtime.LaunchedEffect(Unit) { diagnostics.refreshCapabilities() }
+                androidx.activity.compose.BackHandler { showDiagnostics = false }
+                val imeState = diagnostics.imeSnapshot.collectAsStateWithLifecycle().value.state.toString()
+                val accessibilityActive = PhoneService.current.value != null
+                ControlDiagnosticsScreen(
+                    status = diagnostics.status.collectAsStateWithLifecycle().value,
+                    imeState = imeState,
+                    accessibilityActive = accessibilityActive,
+                    isRunningSelfTest = diagnostics.isRunningSelfTest.collectAsStateWithLifecycle().value,
+                    onRefresh = diagnostics::refreshCapabilities,
+                    onSelfTest = diagnostics::runSelfTestAsync,
+                    onOpenSettings = diagnostics::openSettingsFor,
+                    onOpenAccessibility = diagnostics::openAccessibilitySettings,
+                    onOpenAppSettings = diagnostics::openAppSettings,
+                    onClearSelfTest = diagnostics::clearSelfTest,
+                    onClearClipboardError = diagnostics::clearClipboardError,
+                )
+            }
+            settings -> SettingsScreen(access, connection, back = { settings = false }, onOpenDiagnostics = { showDiagnostics = true })
             else -> Home(connection, phase, settings = { settings = true }, start = {
                 when {
                     mode == Mode.SKYDIVE && SkydiveState.running -> moveTaskToBack(true)

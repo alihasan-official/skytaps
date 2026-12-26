@@ -39,4 +39,7 @@
     <string name="skydive_error_connection">Lost the connection to ChatGPT</string>
     <string name="skydive_error_share_stopped">Screen sharing stopped</string>
     <string name="skydive_error_time_limit">Skydive stopped after 30 minutes</string>
+    <string name="ime_subtype_english">English (US)</string>
+    <string name="ime_subtype_bangla">Bangla (Bangladesh)</string>
+    <string name="ime_service_description">SkyTaps keyboard: types into any app with a real InputMethodService. Use it to type text without switching the system keyboard.</string>
 </resources>
