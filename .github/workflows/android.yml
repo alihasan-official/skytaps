@@ -61,6 +61,7 @@ jobs:
             }
             version="${GITHUB_REF_NAME#v}"
           fi
+          chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace \
             "-PversionName=$version" "-PversionCode=$((GITHUB_RUN_NUMBER + 1))" \
             :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
