@@ -1,0 +1,38 @@
+{
+  "project": "Skytaps",
+  "first_party_backend": false,
+  "endpoints": [
+    {"id": "A01", "service": "OpenAI OAuth", "url": "https://auth.openai.com/api/accounts/authorize", "protocol": "browser GET (PKCE)", "auth": "PKCE + dynamic agent client_id", "files": ["chat/BrowserLogin.kt", "chat/ChatClient.kt"], "features": ["F08"]},
+    {"id": "A02", "service": "OpenAI OAuth", "url": "https://auth.openai.com/oauth/authorize", "protocol": "browser GET (PKCE)", "auth": "PKCE", "files": ["chat/BrowserLogin.kt"], "features": ["F08"]},
+    {"id": "A03", "service": "OpenAI OAuth", "url": "https://auth.openai.com/api/accounts/oauth/token", "protocol": "POST form", "auth": "client_id + code/refresh_token + PKCE verifier", "files": ["chat/BrowserLogin.kt", "chat/ChatClient.kt"], "features": ["F08"]},
+    {"id": "A04", "service": "OpenAI OAuth", "url": "https://auth.openai.com/oauth/token", "protocol": "POST form", "auth": "client_id + code/refresh_token", "files": ["chat/BrowserLogin.kt"], "features": ["F08"]},
+    {"id": "A05", "service": "OpenAI OAuth", "url": "https://auth.openai.com/api/accounts/oauth/revoke", "protocol": "POST form", "auth": "client_id + token", "files": ["chat/ChatClient.kt"], "features": ["F08"]},
+    {"id": "A06", "service": "OpenAI JWKS", "url": "https://auth.openai.com/.well-known/jwks.json", "protocol": "GET", "auth": "none", "files": ["chat/BrowserLogin.kt"], "features": ["F08"]},
+    {"id": "A07", "service": "OpenAI Auth claims", "url": "https://api.openai.com/auth", "protocol": "GET", "auth": "Bearer token", "files": ["chat/BrowserLogin.kt", "skydive/ChatGptAccount.kt"], "features": ["F08"]},
+    {"id": "A08", "service": "OpenAI Responses", "url": "https://api.openai.com/v1/responses", "protocol": "POST + SSE", "auth": "Bearer ChatGPT OAuth token or OpenAI API key", "files": ["chat/ChatClient.kt", "chat/ResponseEvents.kt"], "features": ["F04"]},
+    {"id": "A09", "service": "OpenAI Models", "url": "https://api.openai.com/v1/models/", "protocol": "GET", "auth": "Bearer OpenAI API key", "files": ["chat/ChatClient.kt"], "features": ["F08"]},
+    {"id": "A10", "service": "OpenAI Models", "url": "https://api.openai.com/v1/models/{voice.model}", "protocol": "GET", "auth": "Bearer OpenAI API key", "files": ["chat/ChatClient.kt"], "features": ["F08"]},
+    {"id": "A11", "service": "OpenAI Realtime", "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1", "protocol": "WebSocket", "auth": "Bearer OpenAI API key", "files": ["live/OpenAiRealtime.kt"], "features": ["F03"]},
+    {"id": "A12", "service": "GPT Live (hidden)", "url": "wss://api.openai.com/v1/live/sessions", "protocol": "WebSocket", "auth": "Bearer OpenAI API key", "files": ["live/GptLive.kt"], "features": ["F03"]},
+    {"id": "A13", "service": "Gemini GenerateContent", "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash", "protocol": "POST", "auth": "X-goog-api-key", "files": ["gemini/GeminiClient.kt"], "features": ["F04"]},
+    {"id": "A14", "service": "Gemini GenerateContent", "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", "protocol": "POST", "auth": "X-goog-api-key", "files": ["gemini/GeminiClient.kt"], "features": ["F04"]},
+    {"id": "A15", "service": "Gemini Interactions", "url": "https://generativelanguage.googleapis.com/v1/interactions", "protocol": "POST", "auth": "X-goog-api-key", "files": ["gemini/ComputerUse.kt"], "features": ["F04"]},
+    {"id": "A16", "service": "Gemini Live", "url": "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent", "protocol": "WebSocket", "auth": "X-goog-api-key", "files": ["live/GeminiLive.kt"], "features": ["F03"]},
+    {"id": "A17", "service": "Gemini Duplex (hidden)", "url": "wss://generativelanguage.googleapis.com/v1beta/interactions/live", "protocol": "WebSocket", "auth": "X-goog-api-key", "files": ["live/GeminiDuplex.kt"], "features": ["F03"]},
+    {"id": "A18", "service": "Skydive OAuth", "url": "http://127.0.0.1:1455/auth/callback", "protocol": "loopback HTTP server", "auth": "PKCE state", "files": ["chat/BrowserLogin.kt", "skydive/ChatGptAccount.kt"], "features": ["F08", "F09"]},
+    {"id": "A19", "service": "Skydive deep-link return", "url": "skytaps://chatgpt-signed-in", "protocol": "Android custom scheme intent", "auth": "OAuth callback state", "files": ["skydive/ChatGptAccount.kt", "skydive/SkydiveActivities.kt"], "features": ["F08", "F09"]},
+    {"id": "A20", "service": "ChatGPT Skydive signaling", "url": "https://chatgpt.com/realtime/sd", "protocol": "POST JSON (WebRTC offer/answer)", "auth": "Bearer ChatGPT access token", "files": ["skydive/Signaling.kt"], "features": ["F09"]},
+    {"id": "A21", "service": "ChatGPT Skydive data channel", "url": "WebRTC data channel id 0", "protocol": "SCTP JSON over DTLS/SRTP", "auth": "Signaling answer", "files": ["skydive/SkydiveSession.kt", "skydive/SkydivePeer.kt"], "features": ["F09"]},
+    {"id": "A22", "service": "Vosk model CDN", "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip", "protocol": "GET (pinned size + SHA-256)", "auth": "none", "files": ["live/OfflineSpeech.kt"], "features": ["F02"]},
+    {"id": "A23", "service": "Phonon TTS model CDN", "url": "https://huggingface.co/litert-community/phonon-31m-en/resolve/ee374c33f0f6f8ed1d9f761e21cdb97df6accfe8/phonon_int8.litertlm", "protocol": "GET (pinned size + SHA-256)", "auth": "none", "files": ["skydive/PhononModel.kt"], "features": ["F09"]},
+    {"id": "A24", "service": "GitHub Releases API", "url": "https://api.github.com/repos/himanshujain112/skytaps/releases/latest", "protocol": "GET (10 s timeout, no redirects)", "auth": "none", "files": ["updates/Releases.kt"], "features": ["F13"]},
+    {"id": "A25", "service": "External links", "url": "https://github.com/himanshujain112/skytaps", "protocol": "ACTION_VIEW", "auth": "none", "files": ["updates/Releases.kt", "ui/UpdatePreference.kt", "README.md"], "features": ["F13"]},
+    {"id": "A26", "service": "API key help links", "url": "https://aistudio.google.com/apikey", "protocol": "ACTION_VIEW", "auth": "none", "files": ["ui/Settings.kt"], "features": ["F08", "F13"]},
+    {"id": "A27", "service": "API key help links", "url": "https://platform.openai.com/api-keys", "protocol": "ACTION_VIEW", "auth": "none", "files": ["ui/Settings.kt"], "features": ["F08", "F13"]}
+  ],
+  "local_contracts": [
+    {"name": "PhoneService.runCommand / tool / cancelAction", "type": "in-process calls", "files": ["control/PhoneService.kt"]},
+    {"name": "SkydiveService.start / stop / say / accessibilityLost", "type": "explicit intents/actions", "files": ["skydive/SkydiveService.kt"]},
+    {"name": "FileProvider ${applicationId}.capture", "type": "content URI grant for ACTION_IMAGE_CAPTURE", "files": ["res/xml/capture_paths.xml", "control/PhotoSession.kt"]}
+  ]
+}

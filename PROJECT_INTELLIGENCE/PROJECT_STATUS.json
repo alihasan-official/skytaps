@@ -1,0 +1,56 @@
+{
+  "project": "Skytaps",
+  "package": "io.github.himanshujain112.skytaps",
+  "working_source_tree": "C:\\Users\\Ali\\Documents\\Default Project\\skytaps",
+  "source_of_truth_archive": "C:\\Users\\Ali\\Documents\\SideSync\\skytaps-main.zip",
+  "release_archive": "C:\\Users\\Ali\\Documents\\SideSync\\skytaps-0.1.0.zip",
+  "release_apk": "C:\\Users\\Ali\\Documents\\SideSync\\Skytaps-v0.1.0.apk",
+  "discovery_mode": true,
+  "discovery_complete": true,
+  "implementation_mode_ready": true,
+  "knowledge_base": {
+    "directory": "PROJECT_INTELLIGENCE/",
+    "markdown_documents": 16,
+    "json_registries": 5,
+    "verified": "All 21 files present; all 5 JSON files parse; working source tree byte-identical to skytaps-main.zip (175 files, 0 differences); original artifacts unchanged (APK SHA-256 e785ffc4324f62e780025317c950a3b73a84170204230d0a882b0bd53e9032d4)"
+  },
+  "baseline": {
+    "build_system": "Gradle 9.9.4 wrapper + Android Gradle Plugin 9.5.3 + Kotlin Compose plugin 2.5.0",
+    "commands": [
+      ".\\gradlew.bat --no-daemon --stacktrace clean \"-PversionName=0.1.0-dev.local\" \"-PversionCode=2\" :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease",
+      "python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'"
+    ],
+    "executed": false,
+    "status": "blocked_environment",
+    "reason": "Java JDK, Android SDK, and Gradle distribution are not installed on this machine; adb/emulator unavailable. No clean baseline build or unit test run could be executed.",
+    "environment_findings": {
+      "java": "MISSING from PATH",
+      "gradle": "MISSING from PATH (wrapper JAR present in source)",
+      "adb": "MISSING from PATH",
+      "android_sdk": "not found in standard install locations",
+      "python": "C:\\Python315\\python.exe (used for static APK/source analysis)",
+      "git": "C:\\Program Files\\Git\\cmd\\git.exe",
+      "rea_apk_signature": "succeeded (declared signing records only; no cryptographic verification)",
+      "rea_dex_decompilation": "unavailable: REA_JADX_MCP_JAR is not set (JDK + jadx-headless-mcp not installed)"
+    },
+    "pre_existing_failures": [],
+    "warnings": [],
+    "runtime_verification": "not performed (no device/emulator)"
+  },
+  "artifact_versions": {
+    "apk_versionName": "0.1.0",
+    "apk_versionCode": 14,
+    "apk_minSdk": 30,
+    "apk_targetSdk": 37,
+    "apk_compileSdk": 37,
+    "apk_sha256": "e785ffc4324f62e780025317c950a3b73a84170204230d0a882b0bd53e9032d4",
+    "apk_signer_certificate_sha256": "125e4c3bea9d1abbbb7362b58c1fe7cc32fdea55644108c13ff7446c98be2574",
+    "apk_vcs_revision": "1da351653e6fa9ee2889edf23cad3d99cf812d09"
+  },
+  "architecture_summary": "Single-module Android Kotlin/Jetpack Compose application; no backend server or local SQL database; client-side API integration with OpenAI, Google Gemini, and ChatGPT Skydive, plus an AccessibilityService for on-device UI control and a foreground MediaProjection service for Skydive.",
+  "known_risks": [
+    "Baseline build and unit tests could not be executed locally; any future code change must be build-verified in an environment with JDK 17+ and Android SDK 37.",
+    "Skydive uses an unofficial private ChatGPT service; external behavior may change without notice."
+  ],
+  "last_updated": "2026-12-26"
+}

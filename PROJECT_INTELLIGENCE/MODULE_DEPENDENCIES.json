@@ -1,0 +1,101 @@
+{
+  "project": "Skytaps",
+  "source_root": "app/src/main/java/io/github/himanshujain112/skytaps",
+  "gradle_modules": [":app"],
+  "package_modules": {
+    "(root)": {
+      "files": ["CommandActivity.kt", "MainActivity.kt", "Mode.kt", "Planner.kt", "VoiceTrace.kt"],
+      "responsibility": "Application class (Skytaps), AccountModel ViewModel, MainActivity/CommandActivity entry points, mode/provider selection and consent state",
+      "imports_internal": ["chat", "control", "gemini", "live", "skydive", "ui"],
+      "consumed_by": ["chat", "control", "gemini", "live", "skydive", "ui"],
+      "key_shared_types": ["Skytaps", "Mode", "Provider", "GeminiVoice", "GeminiVision", "OpenAiVoice", "Planner", "AccountModel"]
+    },
+    "chat": {
+      "files": ["AccountFile.kt", "BrowserLogin.kt", "ChatClient.kt", "ResponseEvents.kt"],
+      "responsibility": "OpenAI API client, key storage, browser OAuth login, streaming response event parsing and account file encryption",
+      "imports_internal": ["(root)"],
+      "consumed_by": ["(root)", "control", "gemini", "live", "skydive"],
+      "key_shared_types": ["ChatClient", "AccountFile", "BrowserLogin", "ResponseEvents", "UserNotice"]
+    },
+    "control": {
+      "files": [
+        "ActionCursor.kt", "ActionPolicy.kt", "AppNames.kt", "BrowserActions.kt", "CameraShutter.kt",
+        "ChatApproval.kt", "ChatControls.kt", "Conversation.kt", "DeviceCommands.kt", "FloatingControls.kt",
+        "Navigation.kt", "PhoneService.kt", "PhoneTurn.kt", "PhotoCaptureActivity.kt", "PhotoSession.kt",
+        "PhotoStore.kt", "ScreenFrames.kt", "ScreenReader.kt", "SpeechHints.kt", "Steps.kt"
+      ],
+      "responsibility": "AccessibilityService (PhoneService), UI hierarchy reading, step planning/execution, action policy, Nimbus overlay, floating controls, chat controls, camera/photo capture, screen frames",
+      "imports_internal": ["(root)", "chat", "gemini", "live", "skydive", "ui"],
+      "consumed_by": ["(root)", "gemini", "live", "skydive"],
+      "key_shared_types": ["PhoneService", "Step", "Screen", "Item", "Decision", "FloatingControls", "PhotoSession"]
+    },
+    "gemini": {
+      "files": ["ComputerUse.kt", "GeminiClient.kt"],
+      "responsibility": "Google Gemini API key storage, computer-use planning requests and typed generation calls",
+      "imports_internal": ["(root)", "chat", "control"],
+      "consumed_by": ["(root)", "control"],
+      "key_shared_types": ["GeminiClient", "computerRequest"]
+    },
+    "live": {
+      "files": [
+        "GeminiDuplex.kt", "GeminiLive.kt", "GptLive.kt", "ListeningService.kt", "OfflineSpeech.kt",
+        "OpenAiRealtime.kt", "Realtime.kt", "VoicePlayback.kt", "VoiceTurns.kt"
+      ],
+      "responsibility": "Foreground microphone ListeningService, WebSocket live voice backends (Gemini Live/Duplex, OpenAI Realtime, GPT Live), offline Vosk speech recognition, audio playback and voice-turn handling",
+      "imports_internal": ["(root)", "chat", "control"],
+      "consumed_by": ["(root)", "control"],
+      "key_shared_types": ["ListeningService", "RealtimeEngine", "RealtimeEvents", "PhoneTool", "OfflineSpeech", "VoiceTurns"]
+    },
+    "skydive": {
+      "files": [
+        "Annotations.kt", "CaptureStamp.kt", "ChatGptAccount.kt", "DeviceHands.kt", "Geometry.kt",
+        "KeyChord.kt", "PhononModel.kt", "Pictures.kt", "ReplyLanguage.kt", "Signaling.kt",
+        "SkydiveActivities.kt", "SkydiveOverlay.kt", "SkydivePeer.kt", "SkydiveService.kt",
+        "SkydiveSession.kt", "SkydiveState.kt", "SkydiveVoice.kt", "SpokenReplies.kt", "TextEdits.kt", "Typist.kt"
+      ],
+      "responsibility": "Unofficial ChatGPT Skydive WebRTC voice/screen session, OAuth account handling, MediaProjection capture, overlay/bar, gesture injection, Phonon voice replies",
+      "imports_internal": ["(root)", "chat", "control", "ui"],
+      "consumed_by": ["(root)", "control", "ui"],
+      "key_shared_types": ["SkydiveService", "SkydiveState", "ChatGptAccount", "SkydiveSession", "Typist"]
+    },
+    "ui": {
+      "files": [
+        "Artwork.kt", "Home.kt", "ModePicker.kt", "NimbusBackdrop.kt", "NimbusView.kt", "Onboarding.kt",
+        "OpenSourceLicenses.kt", "Settings.kt", "SkyTheme.kt", "SkydiveCard.kt", "UpdatePreference.kt"
+      ],
+      "responsibility": "Compose UI: onboarding, home, settings, mode picker, consent, Nimbus visuals, Skydive card, update preference and license screen",
+      "imports_internal": ["(root)", "skydive", "updates"],
+      "consumed_by": ["(root)", "control", "skydive"],
+      "key_shared_types": ["Home", "SettingsScreen", "Onboarding", "ModePicker", "LiveConsent", "Connection", "Access", "SkyTheme"]
+    },
+    "updates": {
+      "files": ["Releases.kt"],
+      "responsibility": "GitHub latest-release update checker and version comparison",
+      "imports_internal": [],
+      "consumed_by": ["ui"],
+      "key_shared_types": ["checkRelease", "UpdateResult"]
+    }
+  },
+  "external_dependencies": {
+    "com.squareup.okhttp3:okhttp:4.12.0": ["chat", "gemini", "live", "skydive", "updates"],
+    "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0": ["(root)", "chat", "control", "gemini", "live", "skydive", "ui", "updates"],
+    "androidx.compose (BOM 2026.12.00, material3, ui, foundation)": ["(root)", "control", "skydive", "ui"],
+    "androidx.activity:activity-compose:1.13.0": ["(root)", "skydive", "ui"],
+    "androidx.lifecycle:lifecycle-runtime-compose:2.11.1": ["(root)", "ui"],
+    "androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1": ["(root)", "ui"],
+    "com.alphacephei:vosk-android:0.3.75": ["live"],
+    "io.github.webrtc-sdk:android:137.7151.05": ["skydive"],
+    "com.google.mediapipe:tasks-audio:1.4.0": ["skydive"],
+    "org.json:json:20261213 (test only)": ["test sources"]
+  },
+  "high_fanout_shared_components": [
+    "io.github.himanshujain112.skytaps.Skytaps (Application DI container)",
+    "io.github.himanshujain112.skytaps.Planner (provider/mode/consent state)",
+    "io.github.himanshujain112.skytaps.Mode (available modes)",
+    "io.github.himanshujain112.skytaps.control.PhoneService (singleton AccessibilityService)",
+    "io.github.himanshujain112.skytaps.control.ActionPolicy (RUN/REVIEW/BLOCK gate)",
+    "io.github.himanshujain112.skytaps.live.ListeningService (foreground microphone service)",
+    "io.github.himanshujain112.skytaps.skydive.SkydiveState (session phase state)",
+    "io.github.himanshujain112.skytaps.ui.Connection (UI state bundle)"
+  ]
+}

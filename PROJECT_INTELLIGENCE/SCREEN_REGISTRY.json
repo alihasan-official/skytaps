@@ -1,0 +1,200 @@
+{
+  "project": "Skytaps",
+  "navigation_style": "Explicit Intents + Compose conditional rendering in MainActivity.App; ModalBottomSheet/AlertDialog overlays; no Jetpack Navigation component",
+  "screens": [
+    {
+      "id": "S01",
+      "name": "MainActivity.App (Compose root)",
+      "type": "compose_root",
+      "entry": "MAIN/LAUNCHER (MainActivity, singleTop)",
+      "implementation": ["MainActivity.kt"],
+      "components": ["AccountModel state collection", "setup-pref gate", "global dialogs"],
+      "navigation_out": ["S02", "S03", "S06", "S07"],
+      "states": ["setup incomplete", "setup complete", "permission requested", "error notice"],
+      "hidden_or_conditional": false
+    },
+    {
+      "id": "S02",
+      "name": "Onboarding",
+      "type": "compose_screen",
+      "entry": "setup.complete == false",
+      "implementation": ["ui/Onboarding.kt"],
+      "components": ["Permissions", "PermissionRow", "FinishSetup", "Hint", "Panel", "Access", "Connection", "ModeChoices", "accessibility disclosure AlertDialog (MainActivity.kt:345)"],
+      "navigation_out": ["S03", "Android Accessibility Settings"],
+      "states": ["permission prompts", "Vosk download progress/error", "accessibility enabled/disabled"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S03",
+      "name": "Home",
+      "type": "compose_screen",
+      "entry": "setup.complete == true",
+      "implementation": ["ui/Home.kt"],
+      "components": ["Greeting", "StartActions", "NimbusButton", "HowItWorks modal", "mode selector"],
+      "interactions": ["tap NimbusButton = start selected mode", "long-press shortcuts: Speak once / Type a command / Type locally / Show Nimbus / Stop Skydive"],
+      "navigation_out": ["S04", "S05", "S08", "S09", "S11", "S14", "S15"],
+      "states": ["greeting/status", "selected mode", "key configured / missing"],
+      "hidden_or_conditional": false
+    },
+    {
+      "id": "S04",
+      "name": "ModePicker",
+      "type": "modal_bottom_sheet",
+      "entry": "Home mode selector",
+      "implementation": ["ui/ModePicker.kt"],
+      "components": ["ModeSelector", "ModeTitle", "ModeIcon", "Mode.description()", "ModeChoices"],
+      "navigation_out": ["S03"],
+      "states": ["SKYDIVE", "GEMINI_LIVE", "REALTIME", "LOCAL (hidden GPT_LIVE and DUPLEX not listed)"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S05",
+      "name": "LiveConsent",
+      "type": "alert_dialog",
+      "entry": "Home tap on cloud live mode",
+      "implementation": ["ui/Home.kt:213"],
+      "components": ["always-listening / audio / optional screen-image disclosure", "consent buttons"],
+      "navigation_out": ["ListeningService.start()", "S03"],
+      "states": ["consent granted / denied", "per-profile consent stored"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S06",
+      "name": "SettingsScreen",
+      "type": "compose_screen",
+      "entry": "Settings gear / onboarding branch",
+      "implementation": ["ui/Settings.kt", "ui/SkydiveCard.kt", "ui/UpdatePreference.kt", "ui/OpenSourceLicenses.kt"],
+      "components": ["ModeSettings", "ApiSettings", "ChatGptSignIn", "ApiKey", "SkydiveSettings", "UpdatePreference", "OpenSourceLicenses", "GitHubLinks"],
+      "navigation_out": ["S03", "S15", "S16", "browser OAuth", "external URLs"],
+      "states": ["key configured / invalid / missing", "signed in / signed out", "effort low|medium|high", "keep_listening", "update available / current / failed"],
+      "hidden_or_conditional": false
+    },
+    {
+      "id": "S07",
+      "name": "Available-update dialog",
+      "type": "alert_dialog",
+      "entry": "checkRelease returns UpdateResult.Available",
+      "implementation": ["ui/UpdatePreference.kt"],
+      "components": ["installed version", "new tag", "link to GitHub release"],
+      "navigation_out": ["external browser"],
+      "states": ["Available", "Current", "NoRelease", "Failed"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S08",
+      "name": "CommandActivity (Composer)",
+      "type": "activity",
+      "exported": false,
+      "entry": "Home long-press shortcuts / FloatingControls compose / Skydive text command",
+      "implementation": ["CommandActivity.kt"],
+      "components": ["Composer(voice)", "TextField", "mic button", "SpeechRecognizer listener", "SpeechHints"],
+      "navigation_out": ["PhoneService.runCommand()", "finish()"],
+      "states": ["typing", "listening (on-device API 31+)", "submitting", "error"],
+      "hidden_or_conditional": false
+    },
+    {
+      "id": "S09",
+      "name": "FloatingControls (Nimbus overlay)",
+      "type": "accessibility_overlay",
+      "entry": "PhoneService.showControls/listening/busy/review/result",
+      "implementation": ["control/FloatingControls.kt", "ui/NimbusView.kt", "control/ActionCursor.kt"],
+      "components": ["bubble", "DragHandle (vertical drag + left/right flip)", "compose/stop buttons", "review Allow/Deny", "ActionCursor highlight"],
+      "navigation_out": ["S08", "PhoneService.cancelAction()"],
+      "states": ["idle", "busy", "listening", "paused", "review", "result"],
+      "hidden_or_conditional": false
+    },
+    {
+      "id": "S10",
+      "name": "PhotoCaptureActivity",
+      "type": "activity",
+      "exported": false,
+      "entry": "PhotoSession.capture() -> ACTION_IMAGE_CAPTURE",
+      "implementation": ["control/PhotoCaptureActivity.kt"],
+      "components": ["transparent host", "FileProvider content URI", "CameraShutter fallback"],
+      "navigation_out": ["system camera", "PhotoStore.save()"],
+      "states": ["5 s start timeout", "50 s capture timeout", "10 s shutter deadline"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S11",
+      "name": "SkydiveStartActivity",
+      "type": "activity",
+      "exported": false,
+      "entry": "SkydiveTile.onClick(), SkydiveAssist ACTION_ASSIST alias, Home start",
+      "implementation": ["skydive/SkydiveActivities.kt:44"],
+      "components": ["RECORD_AUDIO request (MIC=1)", "MediaProjection consent (SHARE=2)"],
+      "navigation_out": ["SkydiveService.start()", "S14"],
+      "states": ["permission granted / denied"],
+      "hidden_or_conditional": false
+    },
+    {
+      "id": "S12",
+      "name": "SkydiveSayActivity",
+      "type": "activity",
+      "exported": false,
+      "entry": "MainActivity.kt:310 / SkydiveService.openSay()",
+      "implementation": ["skydive/SkydiveActivities.kt:96"],
+      "components": ["text input"],
+      "navigation_out": ["SkydiveService.say() -> SkydiveSession input.text.append"],
+      "states": ["editing", "sent"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S13",
+      "name": "SkydiveReturnActivity",
+      "type": "activity",
+      "exported": true,
+      "entry": "skytaps://chatgpt-signed-in (browser OAuth return, noHistory)",
+      "implementation": ["skydive/SkydiveActivities.kt:142"],
+      "components": ["OAuth waiter completion"],
+      "navigation_out": ["ChatGptAccount.complete()", "finish()"],
+      "states": ["sign-in success / failure"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S14",
+      "name": "SkydiveOverlay + foreground notification",
+      "type": "service_overlay",
+      "entry": "SkydiveService active session (notification ID 7301)",
+      "implementation": ["skydive/SkydiveOverlay.kt", "skydive/SkydiveService.kt"],
+      "components": ["status", "mic toggle", "speaker toggle", "Stop", "notification actions"],
+      "navigation_out": ["SkydiveService.toggleMic()/useSpeaker()/stop()", "S12"],
+      "states": ["connecting", "listening", "muted", "stopped", "30-minute watchdog expiry"],
+      "hidden_or_conditional": true
+    },
+    {
+      "id": "S15",
+      "name": "SkydiveTile (Quick Settings tile)",
+      "type": "qs_tile",
+      "exported": true,
+      "entry": "QS tile add/tap",
+      "implementation": ["skydive/SkydiveActivities.kt:152"],
+      "components": ["onClick -> SkydiveStartActivity", "tile state refresh"],
+      "navigation_out": ["S11"],
+      "states": ["active / inactive"],
+      "hidden_or_conditional": false
+    },
+    {
+      "id": "S16",
+      "name": "OpenSourceLicenses",
+      "type": "compose_screen",
+      "entry": "Settings link",
+      "implementation": ["ui/OpenSourceLicenses.kt"],
+      "components": ["documents map", "assets/licenses/Third-party.txt sections"],
+      "navigation_out": ["S06"],
+      "states": ["loaded / missing asset"],
+      "hidden_or_conditional": true
+    }
+  ],
+  "services_and_receivers": [
+    {"name": "control.PhoneService", "type": "AccessibilityService", "exported": true, "permission": "BIND_ACCESSIBILITY_SERVICE"},
+    {"name": "live.ListeningService", "type": "Service", "foregroundServiceType": "microphone", "stopWithTask": true, "exported": false},
+    {"name": "skydive.SkydiveService", "type": "Service", "foregroundServiceType": "mediaProjection|microphone", "exported": false},
+    {"name": "androidx.core.content.FileProvider", "authority": "${applicationId}.capture", "grantUriPermissions": true, "exported": false},
+    {"name": "androidx.startup.InitializationProvider", "exported": false},
+    {"name": "androidx.profileinstaller.ProfileInstallReceiver", "exported": true, "permission": "DUMP"},
+    {"name": "AlarmManagerSchedulerBroadcastReceiver", "exported": false},
+    {"name": "TransportBackendDiscovery", "exported": false},
+    {"name": "JobInfoSchedulerService", "exported": false}
+  ]
+}
