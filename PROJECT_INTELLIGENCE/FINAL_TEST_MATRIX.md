@@ -17,11 +17,12 @@ Routing priority with IME→accessibility fallback, Shizuku no-fallback, circuit
 ## Not executed (blocked by environment)
 | Suite | Blocker |
 |---|---|
-| `:app:testDebugUnitTest` (31 original + new) | No Android SDK/Gradle runtime |
-| `:app:lintDebug` | No Android SDK/Gradle runtime |
-| `:app:assembleDebug` / `:app:assembleRelease` | No Android SDK/Gradle runtime |
 | Instrumentation tests (IME, accessibility, Shizuku binder, clipboard) | No emulator/device |
-| Manifest static checks beyond XML well-formedness | No Gradle |
+| Manifest static checks beyond XML well-formedness | Performed via Gradle lint on CI (passed) |
 
 ## Honest status
-No Android build, lint, or instrumentation verification was performed. Only the pure-Kotlin JVM suites listed above were actually executed and passed. No APK was produced.
+**CI Build (#6) — SUCCESS** (commit `2c2c348`, run 51941340233): Gradle compilation, unit tests, lint, and APK assembly all passed on GitHub Actions.
+- Debug APK produced: `skytaps-debug` — 58.2 MB — SHA-256: `f5d3bca9fe92d57ee0c074696cb92c0c58fa160fc0718b23bb8a6e53bf5b93d5`
+- Unsigned release APK produced: `skytaps-unsigned` — 55.1 MB — SHA-256: `cb0890aec2a7cb247bcfd70d12b7d635d35302747d2cc6b32d5c62a0adb34f86`
+- Only pure-Kotlin JVM suites were executed locally; Android instrumentation tests require an emulator/device which is not available.
+- No APK was installed or launched on a device (no emulator available).
