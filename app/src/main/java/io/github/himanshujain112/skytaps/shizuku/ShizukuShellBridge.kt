@@ -309,7 +309,7 @@ internal class ShizukuShellBridge(
         } catch (e: Exception) {
             // stream closed or process dead
         }
-        return out.toString(Charsets.UTF_8)
+        return String(out.toByteArray(), Charsets.UTF_8)
     }
 
     fun dispose() {
