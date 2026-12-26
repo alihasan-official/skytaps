@@ -59,7 +59,7 @@ class Skytaps : Application() {
     val speech by lazy { OfflineSpeech(this) }
 
     /** The unified control router shared by the IME, clipboard and Shizuku lanes. */
-    val controlRouter: SystemControlRouter by lazy {
+    internal val controlRouter: SystemControlRouter by lazy {
         SystemControlRouter().apply {
             // Clipboard lane: read/write through the resilient manager.
             register(io.github.himanshujain112.skytaps.control.ControlLane.CLIPBOARD) { action ->
@@ -133,7 +133,7 @@ class Skytaps : Application() {
         }
 
     /** The optional Shizuku bridge, constructed lazily and never mandatory. */
-    val shizukuBridge: ShizukuShellBridge by lazy {
+    internal val shizukuBridge: ShizukuShellBridge by lazy {
         ShizukuShellBridge(AndroidShizukuGateway(this))
     }
 

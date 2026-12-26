@@ -149,6 +149,8 @@ fun ControlDiagnosticsScreen(
             statusText = "Routing active",
             statusColor = MaterialTheme.colorScheme.primary,
             detail = "IME → Accessibility fallback (one hop); Shizuku/Clipboard have no silent fallback. Circuit breaker after 3 failures.",
+            onOpen = { onOpenSettings(ControlLane.SYSTEM) },
+            settingsLabel = "Open system settings",
         )
 
         // Per-lane table

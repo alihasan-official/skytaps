@@ -5,7 +5,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.view.inputmethod.InputMethodService
+import android.inputmethodservice.InputMethodService
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.himanshujain112.skytaps.control.ControlAction
@@ -43,7 +43,7 @@ class SkyTapsIME : InputMethodService() {
     private val tracker = IMEStateTracker()
     private val holder = InputConnectionHolder(tracker)
 
-    private val _state = MutableStateFlow(IMEState.Unavailable)
+    private val _state = MutableStateFlow<IMEState>(IMEState.Unavailable)
     val state: StateFlow<IMEState> = _state.asStateFlow()
 
     private val _snapshot = MutableStateFlow(IMESnapshot(IMEState.Unavailable, false, 0, 0L))
@@ -126,7 +126,7 @@ class SkyTapsIME : InputMethodService() {
         _snapshot.value = IMESnapshot(
             state = IMEState.Ready,
             hasConnection = true,
-            editorId = editor.editorId,
+            editorId = System.identityHashCode(editor),
             lastGeneration = currentGenerator,
         )
     }
@@ -137,7 +137,7 @@ class SkyTapsIME : InputMethodService() {
      * Executes a text operation through the current [InputConnection] when available.
      * Returns a [ControlActionResult]; does not throw.
      */
-    suspend fun executeText(action: ControlAction): ControlActionResult<Any?> {
+    internal suspend fun executeText(action: ControlAction): ControlActionResult<Any?> {
         if (action is ControlAction.CommitText) return commit(action.text)
         if (action is ControlAction.ReplaceText) return replace(action.text)
         if (action is ControlAction.DeleteSurrounding) return deleteSurrounding(action.before, action.after)
@@ -146,7 +146,7 @@ class SkyTapsIME : InputMethodService() {
         return ControlActionResult.Failure(_lastFailure.value!!)
     }
 
-    private fun commit(text: String): ControlActionResult<Any?> {
+    private suspend fun commit(text: String): ControlActionResult<Any?> {
         val ok = holder.withConnectionOperation { connection ->
             connection.commitText(text, 1, null)
             true
@@ -155,7 +155,7 @@ class SkyTapsIME : InputMethodService() {
         else ControlActionResult.Failure(ControlFailure(FailureCode.STALE_CONNECTION, "No live IME connection"))
     }
 
-    private fun replace(text: String): ControlActionResult<Any?> {
+    private suspend fun replace(text: String): ControlActionResult<Any?> {
         val ok = holder.withConnectionOperation { connection ->
             // Clear any composing text and commit the replacement.
             connection.setComposingText("", 0)
@@ -166,7 +166,7 @@ class SkyTapsIME : InputMethodService() {
         else ControlActionResult.Failure(ControlFailure(FailureCode.STALE_CONNECTION, "No live IME connection"))
     }
 
-    private fun deleteSurrounding(before: Int, after: Int): ControlActionResult<Any?> {
+    private suspend fun deleteSurrounding(before: Int, after: Int): ControlActionResult<Any?> {
         val ok = holder.withConnectionOperation { connection ->
             connection.deleteSurroundingText(before, after)
             true
@@ -175,7 +175,7 @@ class SkyTapsIME : InputMethodService() {
         else ControlActionResult.Failure(ControlFailure(FailureCode.STALE_CONNECTION, "No live IME connection"))
     }
 
-    private fun key(code: Int, meta: Int): ControlActionResult<Any?> {
+    private suspend fun key(code: Int, meta: Int): ControlActionResult<Any?> {
         val ok = holder.withConnectionOperation { connection ->
             val now = System.currentTimeMillis()
             connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
@@ -202,7 +202,8 @@ class SkyTapsIME : InputMethodService() {
     fun isCurrentInputMethod(): Boolean {
         val imm = getSystemService(InputMethodManager::class.java) ?: return false
         val current = imm.currentInputMethodInfo ?: return false
-        return current.packageName == packageName && current.name == ".SkyTapsIME"
+        val targetClass = "io.github.himanshujain112.skytaps.ime.SkyTapsIME"
+        return current.packageName == packageName && current.serviceInfo?.name == targetClass
     }
 
     /** Opens the system input-method settings. */
@@ -218,12 +219,9 @@ class SkyTapsIME : InputMethodService() {
         }
     }
 
-    /** Makes this IME the current input method without opening the full settings screen. */
+    /** Opens the system input-method settings so the user can select this IME. */
     fun requestActivate() {
-        try {
-            val imm = getSystemService(InputMethodManager::class.java) ?: return
-            imm.enableInputMethod(android.content.ComponentName(packageName, "io.github.himanshujain112.skytaps.ime.SkyTapsIME"))
-        } catch (_: Exception) { }
+        openSettings()
     }
 
     override fun onCreateInputView(): View {
@@ -246,8 +244,6 @@ class SkyTapsIME : InputMethodService() {
         return root
     }
 
-    override fun onKeyEvent(event: KeyEvent): Boolean = super.onKeyEvent(event)
-
     companion object {
         /** The live service instance, or null when the IME is not running. */
         @Volatile
@@ -258,7 +254,7 @@ class SkyTapsIME : InputMethodService() {
         val COMPONENT_NAME: String = "io.github.himanshujain112.skytaps.ime.SkyTapsIME"
 
         /** Registers the IME lane with [router]. Returns true if the lane was not already present. */
-        fun registerLane(
+        internal fun registerLane(
             router: SystemControlRouter,
             ime: SkyTapsIME,
         ): Boolean {

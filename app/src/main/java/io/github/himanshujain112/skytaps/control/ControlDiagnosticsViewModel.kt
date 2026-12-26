@@ -15,7 +15,9 @@ import io.github.himanshujain112.skytaps.shizuku.ShizukuShellBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,7 +43,7 @@ class ControlDiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The unified router. Uses the app's shared router when available so diagnostics reflect live lanes. */
     private val sharedRouter: Boolean = app is io.github.himanshujain112.skytaps.Skytaps
-    val router: SystemControlRouter = if (sharedRouter) (app as io.github.himanshujain112.skytaps.Skytaps).controlRouter
+    internal val router: SystemControlRouter = if (sharedRouter) (app as io.github.himanshujain112.skytaps.Skytaps).controlRouter
         else SystemControlRouter()
 
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -68,9 +70,10 @@ class ControlDiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     val isRunningSelfTest: StateFlow<Boolean> = _isRunningSelfTest.asStateFlow()
 
     /** The IME state snapshot (Unavailable when no IME instance is wired). */
-    val imeSnapshot: StateFlow<IMESnapshot> = MutableStateFlow(
+    private val _imeSnapshot = MutableStateFlow(
         IMESnapshot(IMEState.Unavailable, false, 0, 0L)
-    ).asStateFlow()
+    )
+    val imeSnapshot: StateFlow<IMESnapshot> = _imeSnapshot.asStateFlow()
 
     /** Aggregated status derived from lane health + clipboard + Shizuku + last self-test. */
     val status: StateFlow<ControlStatus> = combine(
@@ -86,10 +89,10 @@ class ControlDiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         _lastSelfTest,
     ) { lanes, clip, clipErr, shizukuCaps, selfTest ->
         ControlStatus(
-            lanes = lanes.mapValues { (_, h) ->
-                ControlLaneStatus(
-                    usable = router.isUsable(h.key),
-                    registered = router.isRegistered(h.key),
+            lanes = lanes.entries.associate { (lane, h) ->
+                lane to ControlLaneStatus(
+                    usable = router.isUsable(lane),
+                    registered = router.isRegistered(lane),
                     consecutiveFailures = h.consecutiveFailures,
                     lastFailure = h.lastFailure,
                     inCooldown = h.cooldownUntilMs > System.currentTimeMillis(),
@@ -100,7 +103,7 @@ class ControlDiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
             shizukuCapabilities = shizukuCaps,
             lastSelfTest = selfTest,
         )
-    }.stateIn(scope, kotlinx.coroutines.CoroutineStart.Eager, ControlStatus.empty())
+    }.stateIn(scope, SharingStarted.Eagerly, ControlStatus.empty())
 
     init {
         // When using the shared app router, lanes are already registered (clipboard/Shizuku
@@ -274,7 +277,7 @@ class ControlDiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     fun openAppSettings() {
         try {
             context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$context.packageName"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         } catch (_: Exception) { }
@@ -287,7 +290,7 @@ class ControlDiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Clears the clipboard error display. */
     fun clearClipboardError() {
-        clipboard.lastError.value = null
+        clipboard.clearError()
     }
 
     /** Maps a Shizuku error onto the unified [FailureCode]. */
@@ -359,7 +362,8 @@ data class SelfTestResult(val checks: List<SelfTestCheck>) {
 
 /** A single self-test check. */
 sealed interface SelfTestCheck {
-    data class Pass(val name: String) : SelfTestCheck
-    data class Fail(val name: String, val reason: String) : SelfTestCheck
-    data class Skip(val name: String, val reason: String) : SelfTestCheck
+    val name: String
+    data class Pass(override val name: String) : SelfTestCheck
+    data class Fail(override val name: String, val reason: String) : SelfTestCheck
+    data class Skip(override val name: String, val reason: String) : SelfTestCheck
 }

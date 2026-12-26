@@ -14,8 +14,8 @@ import kotlinx.coroutines.sync.withLock
  * token before touching the connection.
  *
  * The holder is the single place that knows about the current editor and connection. It
- * exposes [withConnection] which runs a block under a [Mutex] so concurrent text operations
- * never interleave on the same connection.
+ * exposes [withConnectionOperation] which runs a block under a [Mutex] so concurrent text
+ * operations never interleave on the same connection.
  */
 class InputConnectionHolder(
     private val tracker: IMEStateTracker,
@@ -54,7 +54,7 @@ class InputConnectionHolder(
             active?.isStale?.set(true)
             generation += 1
             active = Active(connection, editor, generation)
-            tracker.onInputStarted(editor.editorId, generation, hint)
+            tracker.onInputStarted(System.identityHashCode(editor), generation, hint)
         }
         return generation
     }
@@ -83,18 +83,7 @@ class InputConnectionHolder(
         tracker.onConnectionStale(generation, reason)
     }
 
-    /**
-     * Runs [block] on a fresh, non-stale connection. Returns null when there is no live
-     * connection or the block invalidated it. Never throws for stale inputs; callers should
-     * inspect the nullable result and re-request a connection if appropriate.
-     */
-    suspend fun <T> withConnection(block: suspend (Active) -> T): T? = ioMutex.withLock {
-        val current = locked {
-            active?.takeIf { !it.isStale.get() }
-        }
-        if (current == null) return@withLock null
-        block(current)
-    }
+    
 
     /** Executes an [InputConnection] operation with stale guard and timeout. */
     suspend fun withConnectionOperation(

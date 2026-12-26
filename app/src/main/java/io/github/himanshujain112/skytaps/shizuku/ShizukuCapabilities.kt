@@ -8,7 +8,7 @@ internal sealed class ShizukuState {
     data object Ready : ShizukuState()
 }
 
-internal data class ShizukuCapabilities(
+data class ShizukuCapabilities(
     val available: Boolean,
     val preV11: Boolean,
     val serverVersion: Int?,

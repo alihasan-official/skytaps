@@ -71,7 +71,7 @@ class ResilientClipboardManager(
         policy = newPolicy
     }
 
-    private val listener = object : ClipboardManager.PrimaryClipChangedListener {
+    private val listener = object : ClipboardManager.OnPrimaryClipChangedListener {
         override fun onPrimaryClipChanged() {
             if (ignoreNextChange) {
                 // This is our own write; drop it instead of re-reading and looping.
@@ -92,7 +92,7 @@ class ResilientClipboardManager(
      * @param label optional human-readable label shown in the clipboard preview
      */
     fun write(text: String, label: String? = null): Boolean {
-        val cm = clipboard ?: return fail("ClipboardManager unavailable.")
+        val cm = clipboard ?: return failWrite("ClipboardManager unavailable.")
         return try {
             cm.setPrimaryClip(ClipData.newPlainText(label ?: "SkyTaps", text))
             // The OS posts a change event for our own write; swallow exactly one.
@@ -101,7 +101,8 @@ class ResilientClipboardManager(
             _lastRead.value = null
             true
         } catch (e: Exception) {
-            fail(e.message ?: "Clipboard write failed.")
+            failWrite(e.message ?: "Clipboard write failed.")
+            false
         }
     }
 
@@ -158,7 +159,17 @@ class ResilientClipboardManager(
         scope.cancel()
     }
 
-    private fun fail(message: String): Boolean {
+    /** Clears the last clipboard error (used by the diagnostics UI). */
+    fun clearError() {
+        _lastError.value = null
+    }
+
+    private fun fail(message: String): String? {
+        _lastError.value = message
+        return null
+    }
+
+    private fun failWrite(message: String): Boolean {
         _lastError.value = message
         return false
     }
