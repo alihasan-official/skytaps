@@ -50,7 +50,7 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0")
     implementation("com.alphacephei:vosk-android:0.3.75")
     implementation("io.github.webrtc-sdk:android:137.7151.05")
-    implementation("com.google.mediapipe:tasks-audio:1.4.0")
+    implementation("com.google.mediapipe:tasks-audio:1.5.0")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
